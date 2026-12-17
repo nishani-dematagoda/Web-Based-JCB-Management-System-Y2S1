@@ -4,7 +4,7 @@
 
 **Batch:** WD.IT.08.02 | **Project Group:** 2026-Y2-S1-MLB-B8G2-08
 
-## 🚜 Project Overview
+##  Project Overview
 
 The Web-Based JCB Management System is a centralized digital platform developed to modernize and streamline the operations of a construction machinery rental and sales business. The system aims to replace manual record-keeping with an organized web-based solution for managing customers, JCB machines, bookings, operator assignments, maintenance activities, payments, and business records.
 
@@ -18,7 +18,7 @@ This system helps improve operational efficiency, reduce scheduling conflicts, m
 - **Email Integration:** Spring Mail (Gmail SMTP)
 - **Build Tool:** Maven
 
-## 👥 Team Members & Responsibilities
+## Team Members & Responsibilities
 
 | Student ID | Name | Assigned Role & Responsibility |
 |---|---|---|
