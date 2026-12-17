@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCB & Heavy Machinery Reservation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Barlow', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .font-condensed { font-family: 'Barlow Condensed', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- TOP BAR -->
+<nav class="bg-black text-white border-b border-yellow-500/30 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-[#F5C200] rounded-xl flex items-center justify-center shrink-0 shadow-md">
+                <span class="font-black text-black text-2xl font-condensed">J</span>
+            </div>
+            <div>
+                <h1 class="font-black text-white text-xl tracking-widest leading-none font-condensed">JCB HIRE</h1>
+                <p class="text-[10px] text-[#F5C200] font-bold uppercase tracking-widest mt-0.5">Heavy Machinery Fleet</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <a href="/login.html" class="text-xs font-bold text-gray-300 hover:text-white">Login</a>
+            <a href="/admin.html" class="bg-[#F5C200] text-black text-xs font-bold px-4 py-2 rounded-lg hover:bg-yellow-400 shadow">Admin Panel</a>
+        </div>
+    </div>
+</nav>
+
+<!-- HERO HEADER -->
+<header class="bg-gradient-to-r from-gray-900 via-black to-gray-900 text-white py-12 px-6 border-b border-yellow-500/20 text-center">
+    <div class="max-w-4xl mx-auto space-y-3">
+        <span class="inline-block bg-[#F5C200] text-black text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full">Reliable Equipment Fleet</span>
+        <h1 class="text-4xl md:text-5xl font-black font-condensed tracking-wider uppercase text-white">JCB & HEAVY MACHINERY RESERVATION</h1>
+        <p class="text-gray-300 text-base max-w-2xl mx-auto">Book available heavy machinery for your construction and earthmoving projects easily with real-time hourly rates.</p>
+    </div>
+</header>
+
+<!-- FLEET SECTION -->
+<main class="max-w-7xl mx-auto px-6 py-10 flex-1 w-full space-y-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <div>
+            <h2 class="text-3xl font-black font-condensed text-black tracking-wide uppercase flex items-center gap-2">
+                <span>🚜</span> AVAILABLE MACHINERY
+            </h2>
+            <p class="text-sm text-gray-500">Browse through our fleet of equipment with real-time images & operator status.</p>
+        </div>
+        <button onclick="loadFleet()" class="bg-gray-900 hover:bg-black text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Fleet List
+        </button>
+    </div>
+
+    <div id="machineryCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-full text-center py-12 text-gray-400 font-medium">Loading machinery fleet...</div>
+    </div>
+</main>
+
+<footer class="bg-black text-gray-400 py-6 text-center text-xs">
+    <p>© 2026 JCB Hire System — Sri Lanka. All Rights Reserved.</p>
+</footer>
+
+<script>
+    function loadFleet() {
+        let container = document.getElementById('machineryCardsGrid');
+        container.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400">Loading fleet...</div>';
+
+        Promise.all([
+            fetch('/api/machines').then(r=>r.json()).catch(()=>[]),
+            fetch('/api/operators').then(r=>r.json()).catch(()=>[])
+        ]).then(([machines, operators]) => {
+            container.innerHTML = '';
+            if (!machines || machines.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400">No machinery available right now.</div>';
+                return;
+            }
+
+            machines.forEach(m => {
+                let isAvail = (m.status || 'Available').toLowerCase() === 'available';
+                let op = (operators || []).find(o => (o.machine && o.machine.id == m.id) || o.machineId == m.id);
+
+                // IMAGE URL HANDLING FROM ADMIN PANEL
+                let displayImg = (m.imageUrl && m.imageUrl.trim() !== "" && m.imageUrl.startsWith("http"))
+                    ? m.imageUrl.trim()
+                    : "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80";
+
+                let card = document.createElement('div');
+                card.className = "bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between";
+
+                card.innerHTML = `
+                        <div>
+                            <div class="relative h-52 w-full bg-gray-100 overflow-hidden cursor-pointer" onclick="goToBooking(${m.id})">
+                                <img src="${displayImg}" alt="${m.modelName}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" onError="this.onerror=null;this.src='https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80';">
+                                <div class="absolute top-3 right-3">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold ${isAvail ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}">
+                                        ${m.status || 'Available'}
+                                    </span>
+                                </div>
+                                <div class="absolute bottom-3 left-3 bg-black/75 text-white text-xs font-bold px-2.5 py-1 rounded-md">
+                                    ID: #${m.id}
+                                </div>
+                            </div>
+
+                            <div class="p-5 space-y-3">
+                                <h3 class="text-xl font-bold font-condensed tracking-wide text-black uppercase cursor-pointer" onclick="goToBooking(${m.id})">${m.modelName}</h3>
+                                <div class="flex items-baseline gap-1 text-[#D97706]">
+                                    <span class="text-2xl font-black font-condensed">LKR ${(m.hourlyRate || 0).toLocaleString()}</span>
+                                    <span class="text-xs font-semibold text-gray-500">/ hour</span>
+                                </div>
+
+                                <div class="border-t border-gray-100 pt-3 text-xs">
+                                    ${op ? `
+                                        <div class="flex items-center gap-2 text-green-700 bg-green-50 p-2 rounded-lg font-bold">
+                                            <span>👷</span> <span>Assigned Operator: ${op.name} (${op.contactNumber || 'Active'})</span>
+                                        </div>
+                                    ` : `
+                                        <div class="flex items-center gap-2 text-gray-500 bg-gray-50 p-2 rounded-lg font-medium">
+                                            <span>🚜</span> <span>Operator: Standard Fleet Driver</span>
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-5 pt-0">
+                            ${isAvail ? `
+                                <button onclick="goToBooking(${m.id})" class="w-full bg-[#F5C200] hover:bg-yellow-400 text-black font-bold text-sm py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 font-condensed tracking-wider uppercase">
+                                    <span>👉</span> SELECT MACHINERY & BOOK
+                                </button>
+                            ` : `
+                                <button disabled class="w-full bg-gray-200 text-gray-500 font-bold text-sm py-3 rounded-xl cursor-not-allowed font-condensed uppercase">
+                                    CURRENTLY UNAVAILABLE
+                                </button>
+                            `}
+                        </div>
+                    `;
+                container.appendChild(card);
+            });
+        });
+    }
+
+    function goToBooking(machineId) {
+        window.location.href = `/booking.html?machineId=${machineId}`;
+    }
+
+    window.onload = loadFleet;
+</script>
+</body>
+</html>

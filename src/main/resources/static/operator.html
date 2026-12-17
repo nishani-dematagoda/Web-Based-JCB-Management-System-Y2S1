@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operator Manager Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .card { border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-warning" href="#">👷 Operator Management Panel</a>
+        <div class="d-flex">
+            <a href="/login.html" class="btn btn-outline-light btn-sm">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container my-5">
+
+    <!-- 1. Machines Added by Admin -->
+    <div class="card p-4 mb-4">
+        <h3 class="fw-bold text-primary mb-3">1. Available Machinery Fleet</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>Machine ID</th>
+                    <th>Machine Name</th>
+                    <th>Status</th>
+                    <th>Price/Hr (LKR)</th>
+                </tr>
+                </thead>
+                <tbody id="machineListTable">
+                <!-- Machine list loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. Add / Edit Operator Form -->
+    <div class="card p-4 mb-4">
+        <h3 class="fw-bold text-success mb-3" id="formTitle">2. Assign New Operator</h3>
+        <form id="operatorForm">
+            <input type="hidden" id="operatorId">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Operator Name</label>
+                    <input type="text" class="form-control" id="opName" placeholder="e.g. Sunera Perera" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Contact Number</label>
+                    <input type="text" class="form-control" id="opContact" placeholder="e.g. 0771234567" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">License Number</label>
+                    <input type="text" class="form-control" id="opLicense" placeholder="e.g. B1234567" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Assign Machine</label>
+                    <select class="form-select" id="opMachineSelect" required>
+                        <option value="">Select Machine...</option>
+                    </select>
+                </div>
+                <div class="col-md-12 mt-3 d-flex gap-2">
+                    <button type="button" id="saveOpBtn" onclick="saveOperator()" class="btn btn-success fw-bold">Save Operator</button>
+                    <button type="button" id="cancelOpBtn" onclick="resetOpForm()" class="btn btn-secondary fw-bold d-none">Cancel Edit</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 3. Assigned Operators List -->
+    <div class="card p-4">
+        <h3 class="fw-bold text-secondary mb-3">3. Registered Operators List</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Contact</th>
+                    <th>License No</th>
+                    <th>Assigned Machine</th>
+                    <th style="width: 180px;">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="operatorListTable">
+                <!-- Operator list loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Load Machines for display & dropdown
+    function loadMachines() {
+        fetch('/api/machines')
+            .then(res => res.json())
+            .then(data => {
+                let mTable = document.getElementById('machineListTable');
+                let dropdown = document.getElementById('opMachineSelect');
+                mTable.innerHTML = '';
+                dropdown.innerHTML = '<option value="">Select Machine...</option>';
+
+                data.forEach(m => {
+                    mTable.innerHTML += `
+                        <tr>
+                            <td>${m.id}</td>
+                            <td>${m.modelName || 'N/A'}</td>
+                            <td>${m.status || 'AVAILABLE'}</td>
+                            <td>${m.hourlyRate || 'N/A'}</td>
+                        </tr>
+                    `;
+                    dropdown.innerHTML += `<option value="${m.id}">${m.id} - ${m.modelName || 'Machine'}</option>`;
+                });
+            });
+    }
+
+    // Load Operators
+    function loadOperators() {
+        fetch('/api/operators')
+            .then(res => res.json())
+            .then(data => {
+                let opTable = document.getElementById('operatorListTable');
+                opTable.innerHTML = '';
+                data.forEach(op => {
+                    let machineInfo = op.machine ? `${op.machine.modelName} (ID: ${op.machine.id})` : 'None';
+                    opTable.innerHTML += `
+                        <tr>
+                            <td>${op.id}</td>
+                            <td>${op.name}</td>
+                            <td>${op.contactNumber}</td>
+                            <td>${op.licenseNumber}</td>
+                            <td>${machineInfo}</td>
+                            <td>
+                                <button class="btn btn-primary btn-sm me-1" onclick="editOperator(${op.id}, '${op.name}', '${op.contactNumber}', '${op.licenseNumber}', ${op.machine ? op.machine.id : 'null'})">✏️ Edit</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteOperator(${op.id})">🗑️ Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    // Save or Update Operator
+    function saveOperator() {
+        let id = document.getElementById('operatorId').value;
+        let machineIdVal = document.getElementById('opMachineSelect').value;
+
+        let opData = {
+            name: document.getElementById('opName').value,
+            contactNumber: document.getElementById('opContact').value,
+            licenseNumber: document.getElementById('opLicense').value,
+            machine: machineIdVal ? { id: parseInt(machineIdVal) } : null
+        };
+
+        let url = '/api/operators';
+        let method = 'POST';
+
+        if (id) {
+            url = `/api/operators/${id}`;
+            method = 'PUT';
+        }
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(opData)
+        })
+            .then(res => {
+                if(res.ok) {
+                    alert(id ? 'Operator Updated!' : 'Operator Saved!');
+                    resetOpForm();
+                    loadOperators();
+                } else {
+                    alert('Operation failed.');
+                }
+            });
+    }
+
+    // Edit Operator
+    function editOperator(id, name, contact, license, machineId) {
+        document.getElementById('operatorId').value = id;
+        document.getElementById('opName').value = name;
+        document.getElementById('opContact').value = contact;
+        document.getElementById('opLicense').value = license;
+        if(machineId) document.getElementById('opMachineSelect').value = machineId;
+
+        document.getElementById('formTitle').innerText = "Edit Operator (ID: " + id + ")";
+        document.getElementById('saveOpBtn').innerText = "Update Operator";
+        document.getElementById('saveOpBtn').className = "btn btn-warning fw-bold";
+        document.getElementById('cancelOpBtn').classList.remove('d-none');
+    }
+
+    // Delete Operator
+    function deleteOperator(id) {
+        if(confirm('Are you sure you want to delete Operator ID: ' + id + '?')) {
+            fetch(`/api/operators/${id}`, { method: 'DELETE' })
+                .then(res => {
+                    if(res.ok) {
+                        alert('Operator deleted successfully!');
+                        loadOperators();
+                    }
+                });
+        }
+    }
+
+    // Reset Form
+    function resetOpForm() {
+        document.getElementById('operatorForm').reset();
+        document.getElementById('operatorId').value = '';
+        document.getElementById('formTitle').innerText = "2. Assign New Operator";
+        document.getElementById('saveOpBtn').innerText = "Save Operator";
+        document.getElementById('saveOpBtn').className = "btn btn-success fw-bold";
+        document.getElementById('cancelOpBtn').classList.add('d-none');
+    }
+
+    window.onload = function() {
+        loadMachines();
+        loadOperators();
+    };
+</script>
+</body>
+</html>

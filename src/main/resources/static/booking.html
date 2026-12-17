@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCB Hire - Machine Details & Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Barlow', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .font-condensed { font-family: 'Barlow Condensed', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- TOP BAR -->
+<nav class="bg-black text-white border-b border-yellow-500/30 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <a href="/index.html" class="w-10 h-10 bg-[#F5C200] rounded-xl flex items-center justify-center shrink-0 shadow-md">
+                <span class="font-black text-black text-2xl font-condensed">J</span>
+            </a>
+            <div>
+                <h1 class="font-black text-white text-xl tracking-widest leading-none font-condensed">JCB HIRE</h1>
+                <p class="text-[10px] text-[#F5C200] font-bold uppercase tracking-widest mt-0.5">Machine Reservation</p>
+            </div>
+        </div>
+        <a href="/index.html" class="text-xs font-bold text-gray-300 hover:text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-left"></i> Back to All Machinery
+        </a>
+    </div>
+</nav>
+
+<!-- MAIN CONTAINER -->
+<main class="max-w-4xl mx-auto px-6 py-10 flex-1 w-full space-y-8">
+
+    <!-- SELECTED MACHINE DISPLAY CARD -->
+    <div id="machineDetailCard" class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
+        <div class="h-60 bg-gray-100 rounded-xl overflow-hidden">
+            <img id="mDisplayImage" src="" alt="Machine Image" class="w-full h-full object-cover">
+        </div>
+        <div class="flex flex-col justify-between space-y-3">
+            <div>
+                <span id="mDisplayStatus" class="px-3 py-1 rounded-full text-xs font-bold bg-green-500 text-white uppercase inline-block mb-2">Available</span>
+                <h1 id="mDisplayName" class="text-3xl font-black font-condensed uppercase text-black">Machine Name</h1>
+                <p class="text-xs text-gray-500 font-bold mt-1">Machine ID: <span id="mDisplayId">#--</span></p>
+                <div class="mt-2 text-2xl font-black font-condensed text-[#D97706]" id="mDisplayRate">LKR 0 / hour</div>
+            </div>
+
+            <div class="bg-yellow-50 border border-yellow-200 p-3.5 rounded-xl text-xs space-y-1">
+                <div class="font-bold text-black uppercase tracking-wider flex items-center gap-1.5">
+                    <span>👷</span> Operator Details:
+                </div>
+                <p class="text-gray-800 font-bold text-sm" id="mOperatorName">Checking operator assignment...</p>
+                <p class="text-gray-500" id="mOperatorContact"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORM SECTION -->
+    <section class="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+        <div class="border-b border-gray-100 pb-4">
+            <h2 class="text-3xl font-black font-condensed text-black tracking-wide uppercase flex items-center gap-2">
+                <span>📅</span> MAKE A MACHINE RESERVATION
+            </h2>
+            <p class="text-sm text-gray-500">Fill in your details below to confirm your machine booking.</p>
+        </div>
+
+        <form onsubmit="event.preventDefault(); submitBooking();" class="space-y-6">
+            <input type="hidden" id="bMachineId">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-2">Customer / User Name</label>
+                    <input type="text" id="bUserName" placeholder="Enter your Name (e.g. Kasun)" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-black" required>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-2">Customer Email Address (For Receipt)</label>
+                    <input type="email" id="bUserEmail" placeholder="e.g. kasun@gmail.com" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-black" required>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-2">Selected Machine ID</label>
+                    <input type="text" id="bMachineIdShow" disabled class="w-full border border-gray-200 bg-gray-100 text-gray-700 font-bold rounded-lg px-4 py-3 text-sm">
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-2">Start Date & Time</label>
+                    <input type="datetime-local" id="bStartDate" onchange="calculatePrice()" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-black" required>
+                </div>
+
+                <div class="col-span-full md:col-span-1">
+                    <label class="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-2">End Date & Time</label>
+                    <input type="datetime-local" id="bEndDate" onchange="calculatePrice()" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-black" required>
+                </div>
+            </div>
+
+            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold text-yellow-800 uppercase tracking-wider block">Total Estimated Cost</span>
+                    <div class="text-3xl font-black font-condensed text-black mt-1" id="estimatedPriceText">LKR 0.00</div>
+                </div>
+                <button type="submit" class="bg-black hover:bg-gray-800 text-white font-bold text-base px-8 py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 font-condensed tracking-wider uppercase">
+                    <span>🚜</span> Confirm & Book Machinery
+                </button>
+            </div>
+        </form>
+    </section>
+
+</main>
+
+<footer class="bg-black text-gray-400 py-6 text-center text-xs">
+    <p>© 2026 JCB Hire System — Sri Lanka. All Rights Reserved.</p>
+</footer>
+
+<script>
+    let currentMachine = null;
+    let calculatedTotal = 0.0;
+
+    function initBookingPage() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const machineId = urlParams.get('machineId');
+
+        if (!machineId) {
+            alert("No machine selected! Redirecting to fleet page...");
+            window.location.href = '/index.html';
+            return;
+        }
+
+        document.getElementById('bMachineId').value = machineId;
+        document.getElementById('bMachineIdShow').value = `#${machineId}`;
+
+        fetch(`/api/machines`).then(r=>r.json()).then(machines => {
+            currentMachine = (machines || []).find(m => m.id == machineId);
+            if (currentMachine) {
+                document.getElementById('mDisplayName').innerText = currentMachine.modelName;
+                document.getElementById('mDisplayId').innerText = `#${currentMachine.id}`;
+                document.getElementById('mDisplayRate').innerText = `LKR ${(currentMachine.hourlyRate || 0).toLocaleString()} / hour`;
+
+                let defaultImg = "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80";
+                let displayImg = (currentMachine.imageUrl && currentMachine.imageUrl.trim() !== "" && currentMachine.imageUrl.startsWith("http"))
+                    ? currentMachine.imageUrl.trim()
+                    : defaultImg;
+
+                document.getElementById('mDisplayImage').src = displayImg;
+
+                let statusElem = document.getElementById('mDisplayStatus');
+                statusElem.innerText = currentMachine.status || 'Available';
+                statusElem.className = `px-3 py-1 rounded-full text-xs font-bold uppercase inline-block mb-2 ${currentMachine.status === 'Available' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`;
+            }
+        });
+
+        fetch('/api/operators').then(r=>r.json()).then(operators => {
+            let op = (operators || []).find(o => (o.machine && o.machine.id == machineId) || o.machineId == machineId);
+            if (op) {
+                document.getElementById('mOperatorName').innerText = `Operator: ${op.name}`;
+                document.getElementById('mOperatorContact').innerText = `Contact: ${op.contactNumber || 'N/A'} (Assigned)`;
+            } else {
+                document.getElementById('mOperatorName').innerText = "Operator: Standard Fleet Operator Assigned";
+                document.getElementById('mOperatorContact').innerText = "A certified JCB driver will be dispatched upon booking confirmation.";
+            }
+        });
+    }
+
+    function calculatePrice() {
+        let startVal = document.getElementById('bStartDate').value;
+        let endVal = document.getElementById('bEndDate').value;
+        if (!startVal || !endVal) return;
+
+        let start = new Date(startVal);
+        let end = new Date(endVal);
+
+        if (!currentMachine || isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+            document.getElementById('estimatedPriceText').innerText = "LKR 0.00";
+            calculatedTotal = 0.0;
+            return;
+        }
+
+        let ratePerHour = currentMachine.hourlyRate || 0;
+        let diffHours = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60)));
+        calculatedTotal = diffHours * ratePerHour;
+
+        document.getElementById('estimatedPriceText').innerText = `LKR ${calculatedTotal.toLocaleString(undefined, {minimumFractionDigits: 2})} (${diffHours} hours)`;
+    }
+
+    function submitBooking() {
+        let userName = document.getElementById('bUserName').value;
+        let userEmail = document.getElementById('bUserEmail').value;
+        let machineId = document.getElementById('bMachineId').value;
+        let startDate = document.getElementById('bStartDate').value;
+        let endDate = document.getElementById('bEndDate').value;
+
+        if (!userName || !userEmail || !startDate || !endDate) {
+            alert("Please fill in all fields.");
+            return;
+        }
+
+        // Added user: { id: 1 } to satisfy database foreign key constraint
+        let payload = {
+            customerName: userName,
+            customerEmail: userEmail,
+            user: { id: 1 },
+            machine: { id: parseInt(machineId) },
+            startDate: startDate,
+            endDate: endDate,
+            totalPrice: calculatedTotal,
+            status: "PENDING"
+        };
+
+        fetch('/api/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(async res => {
+                if(res.ok) {
+                    alert(`✅ Booking Successful for ${userName}!\nReceipt sent to Payment Panel for ${userEmail}`);
+                    window.location.href = '/index.html';
+                } else {
+                    let errText = await res.text();
+                    alert("❌ Failed to create booking: " + errText);
+                }
+            })
+            .catch(err => alert("❌ Network error: " + err.message));
+    }
+
+    window.onload = initBookingPage;
+</script>
+</body>
+</html>
